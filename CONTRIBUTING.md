@@ -175,9 +175,9 @@ Este projeto foi especificamente criado para o **Campus Party Brasil 2025** com 
 ## 🆘 Precisa de Ajuda?
 
 ### **Canais de Suporte**
-- 📧 **Email**: contribuicoes@exemplo.com
-- 💬 **Discord**: [Comunidade CPBR AI](https://discord.gg/cpbr-ai)
-- 🐦 **Twitter**: [@cpbr_ai_demo](https://twitter.com/cpbr_ai_demo)
+- 📧 **Email**: canal não informado
+- 💬 **Discord**: comunidade não informada
+- 🐦 **Twitter**: perfil não informado
 
 ### **Dúvidas Comuns**
 - **"Como testar a apresentação?"** → Use `npm run presentation`

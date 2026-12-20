@@ -269,9 +269,9 @@ const config = {
 ## 📞 Suporte e Contato
 
 ### **Para Implementação:**
-- 📧 **Email**: contato@exemplo.com
-- 🌐 **Site**: documentacao-ia.com
-- 💼 **LinkedIn**: /in/especialista-ia
+- 📧 **Email**: canal não informado
+- 🌐 **Site**: endereço não informado
+- 💼 **LinkedIn**: perfil não informado
 
 ### **Recursos Adicionais:**
 - 📚 **Guia de Implementação**: 30 páginas

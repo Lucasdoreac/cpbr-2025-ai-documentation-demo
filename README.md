@@ -323,7 +323,10 @@ slides.push({
 #### **Claude Code**
 ```bash
 # Configurar Claude Code API
-export CLAUDE_API_KEY="your-key"
+printf 'Chave de API Claude: '
+read -r -s CLAUDE_API_KEY
+printf '\n'
+export CLAUDE_API_KEY
 export CLAUDE_MODEL="claude-3-sonnet"
 ```
 
@@ -450,7 +453,7 @@ Este projeto está licenciado sob a **MIT License** - veja o arquivo [LICENSE](L
 
 ### **Precisa de Ajuda?**
 
-- 📧 **Email:** [suporte@exemplo.com](mailto:suporte@exemplo.com)
+- 📧 **Email:** canal de suporte não informado
 - 💬 **Discord:** [Comunidade AI Docs](https://discord.gg/ai-docs)
 - 🐦 **Twitter:** [@ai_docs_demo](https://twitter.com/ai_docs_demo)
 - 💼 **LinkedIn:** [AI Documentation](https://linkedin.com/company/ai-docs)

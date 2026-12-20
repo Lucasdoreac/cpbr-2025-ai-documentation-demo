@@ -152,9 +152,10 @@ console.log(docs);
 #### **Anthropic Claude API**
 ```python
 # Python example
+import os
 import anthropic
 
-client = anthropic.Anthropic(api_key="your-key")
+client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
 def document_code(code):
     response = client.messages.create(
