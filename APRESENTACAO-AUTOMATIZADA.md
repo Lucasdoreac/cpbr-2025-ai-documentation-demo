@@ -271,7 +271,6 @@ const config = {
 ### **Para Implementação:**
 - 📧 **Email**: contato@exemplo.com
 - 🌐 **Site**: documentacao-ia.com
-- 📱 **WhatsApp**: (11) 99999-9999
 - 💼 **LinkedIn**: /in/especialista-ia
 
 ### **Recursos Adicionais:**
