@@ -206,12 +206,16 @@ try {
   }
 } finally {
   servidor?.kill();
+  const saiu = chrome.exitCode !== null || chrome.signalCode !== null
+    ? Promise.resolve() : new Promise((r) => chrome.once('exit', r));
+  if (ws?.readyState === 1) ws.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
+  await Promise.race([saiu, espera(5000)]);
   ws?.close();
-  const saiu = new Promise((r) => chrome.once('exit', r));
-  chrome.kill();
+  if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill();
   await Promise.race([saiu, espera(5000)]);
   estatico.closeAllConnections();
   estatico.close();
   for (const arquivo of criados) rmSync(arquivo, { force: true });
-  rmSync(perfil, { recursive: true, force: true, maxRetries: 5 });
+  // Filhos do Chrome podem gravar no perfil depois da saída: a limpeza não pode esconder a falha do teste.
+  try { rmSync(perfil, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.warn(`perfil temporário não removido: ${e.code}`); }
 }

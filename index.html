@@ -580,15 +580,15 @@ ${rawOutput}
                 <div id="live-stats" class="stats">
                     <div class="stat-item">
                         <div class="stat-number" id="files-monitored">0</div>
-                        <div>Arquivos Monitorados</div>
+                        <div id="rotulo-src">Arquivos Monitorados</div>
                     </div>
                     <div class="stat-item">
                         <div class="stat-number" id="docs-generated">0</div>
-                        <div>Docs Gerados</div>
+                        <div id="rotulo-docs">Docs Gerados</div>
                     </div>
                     <div class="stat-item">
                         <div class="stat-number" id="time-saved">0</div>
-                        <div>Tempo Economizado (min)</div>
+                        <div id="rotulo-tempo">Tempo Economizado (min)</div>
                     </div>
                 </div>
                 <div class="demo-box">
@@ -768,7 +768,8 @@ ${rawOutput}
         function updateStats() {
             document.getElementById('files-monitored').textContent = filesMonitored;
             document.getElementById('docs-generated').textContent = docsGenerated;
-            document.getElementById('time-saved').textContent = timeSaved;
+            // No modo real nada mede tempo: não mostrar número.
+            document.getElementById('time-saved').textContent = document.body.dataset.modo === 'real' ? '—' : timeSaved;
         }
 
         function addLogEntry(message) {
@@ -785,6 +786,10 @@ ${rawOutput}
         function mudarModo(modo, aviso) {
             document.body.dataset.modo = modo;
             document.getElementById('modo-demo').textContent = aviso;
+            const real = modo === 'real';
+            document.getElementById('rotulo-src').textContent = real ? 'Eventos em src/ observados' : 'Arquivos Monitorados';
+            document.getElementById('rotulo-docs').textContent = real ? 'Eventos em docs/ observados' : 'Docs Gerados';
+            document.getElementById('rotulo-tempo').textContent = real ? 'Tempo: não medido' : 'Tempo Economizado (min)';
             filesMonitored = docsGenerated = timeSaved = 0;
             updateStats();
             document.getElementById('live-log').textContent = '';
@@ -818,7 +823,7 @@ ${rawOutput}
             if (!simulacao) return;
             clearInterval(simulacao);
             simulacao = null;
-            mudarModo('real', 'Servidor local conectado: dados reais deste computador');
+            mudarModo('real', 'Servidor local: monitoramento de alterações de arquivos');
         }
 
         simular('Modo simulado: dados fictícios');
@@ -831,16 +836,16 @@ ${rawOutput}
                 const socket = io();
                 socket.on('statsUpdate', (data) => {
                     modoReal();
-                    ({ filesMonitored, docsGenerated, timeSaved } = data);
+                    ({ filesMonitored, docsGenerated } = data);
                     updateStats();
                 });
                 socket.on('docUpdate', (data) => {
                     modoReal();
-                    addLogEntry(`📝 ${data.filename} atualizado`);
+                    addLogEntry(`📝 evento em docs/: ${data.filename}`);
                 });
                 socket.on('fileChange', (data) => {
                     modoReal();
-                    addLogEntry(`🔄 ${data.filename} modificado`);
+                    addLogEntry(`🔄 evento em src/: ${data.filename}`);
                 });
                 socket.on('disconnect', () => simular('Servidor desconectado. Modo simulado: dados fictícios'));
             };

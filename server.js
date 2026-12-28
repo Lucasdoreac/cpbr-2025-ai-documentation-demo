@@ -5,22 +5,36 @@ const fs = require('fs');
 const path = require('path');
 const MarkdownIt = require('markdown-it');
 
+// Servidor local de demonstração: só loopback, só a própria origem, só as rotas declaradas aqui.
+const HOST = '127.0.0.1';
+const DOCS_DIR = path.join(__dirname, 'docs');
+const SRC_DIR = path.join(__dirname, 'src');
+const DOC_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.md$/;
+
 const app = express();
 const server = http.createServer(app);
+
+// Host precisa ser o loopback desta porta (barra DNS rebinding) e Origin, se vier, a mesma origem.
+function pedidoLocal(req) {
+    const { port } = server.address();
+    const host = req.headers.host;
+    if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(host)) return false;
+    const origin = req.headers.origin;
+    return origin === undefined || origin === `http://${host}`;
+}
+
 const io = socketIo(server, {
-    cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
-    }
+    allowRequest: (req, callback) => callback(null, pedidoLocal(req))
 });
 
 const md = new MarkdownIt();
 
-// Middleware
-app.use(express.static('.'));
-app.use('/docs', express.static('docs'));
-app.use('/src', express.static('src'));
-app.use(express.json());
+// Middleware: nenhum diretório é servido como estático.
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    if (!pedidoLocal(req)) return res.status(403).json({ error: 'Forbidden' });
+    next();
+});
 
 // Stats globais
 let serverStats = {
@@ -33,7 +47,7 @@ let serverStats = {
 
 // Garantir diretórios
 const ensureDirectories = () => {
-    const dirs = ['./src', './docs', './public'];
+    const dirs = [SRC_DIR, DOCS_DIR];
     dirs.forEach(dir => {
         if (!fs.existsSync(dir)) {
             fs.mkdirSync(dir, { recursive: true });
@@ -59,8 +73,8 @@ app.get('/api/stats', (req, res) => {
 
 app.get('/api/files', (req, res) => {
     try {
-        const srcFiles = getFilesRecursive('./src');
-        const docFiles = getFilesRecursive('./docs');
+        const srcFiles = getFilesRecursive(SRC_DIR);
+        const docFiles = getFilesRecursive(DOCS_DIR);
         
         res.json({
             source: srcFiles,
@@ -68,30 +82,26 @@ app.get('/api/files', (req, res) => {
             total: srcFiles.length + docFiles.length
         });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        console.error('Erro ao listar arquivos:', error);
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
 app.get('/api/docs/:filename', (req, res) => {
     try {
         const filename = req.params.filename;
-        const filePath = path.join('./docs', filename);
-        
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ error: 'Documentation not found' });
-        }
-        
-        const content = fs.readFileSync(filePath, 'utf8');
-        const html = md.render(content);
-        
+        const doc = readDoc(filename);
+        if (!doc) return res.status(404).json({ error: 'Documentation not found' });
+
         res.json({
             filename: filename,
-            content: content,
-            html: html,
-            lastModified: fs.statSync(filePath).mtime
+            content: doc.content,
+            html: md.render(doc.content),
+            lastModified: doc.mtime
         });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        console.error('Erro ao ler documento:', error);
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -104,7 +114,7 @@ app.get('/viewer', (req, res) => {
 <!DOCTYPE html>
 <html>
 <head>
-    <title>AI Docs Viewer - Live</title>
+    <title>Docs Viewer local</title>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
@@ -227,18 +237,18 @@ app.get('/viewer', (req, res) => {
 </head>
 <body>
     <div class="header">
-        <h1><span class="live-indicator"></span>AI Documentation System - Live Viewer</h1>
-        <p>Campus Party Brasil 2025 - Documentação em Tempo Real</p>
+        <h1><span class="live-indicator"></span>Monitoramento de alterações de arquivos</h1>
+        <p>Campus Party Brasil 2025 - servidor local de demonstração</p>
     </div>
 
     <div class="stats">
         <div class="stat-card">
             <div class="stat-number" id="files-monitored">0</div>
-            <div>Arquivos Monitorados</div>
+            <div>Eventos em src/ observados</div>
         </div>
         <div class="stat-card">
             <div class="stat-number" id="docs-generated">0</div>
-            <div>Docs Gerados</div>
+            <div>Eventos em docs/ observados</div>
         </div>
         <div class="stat-card">
             <div class="stat-number" id="connections">0</div>
@@ -261,7 +271,7 @@ app.get('/viewer', (req, res) => {
         <div class="doc-viewer">
             <h3>📄 Visualizador de Documentos</h3>
             <div id="doc-content">
-                <p>Selecione um arquivo na lista para visualizar a documentação gerada automaticamente.</p>
+                <p>Selecione um arquivo na lista para visualizar o documento.</p>
             </div>
         </div>
     </div>
@@ -306,7 +316,7 @@ app.get('/viewer', (req, res) => {
                         html += \`<div class="file-item" onclick="loadDocument('\${file.name}')">\${file.name}</div>\`;
                     });
                 } else {
-                    html = '<p>Nenhuma documentação gerada ainda. Modifique um arquivo em /src para ver a mágica acontecer!</p>';
+                    html = '<p>Nenhum documento em docs/.</p>';
                 }
                 
                 fileListEl.innerHTML = html;
@@ -392,8 +402,8 @@ app.get('/viewer', (req, res) => {
         loadFileList();
         
         // Log inicial
-        addLogEntry('🚀 Sistema de documentação AI iniciado');
-        addLogEntry('👁️ Monitorando mudanças em tempo real');
+        addLogEntry('🚀 Viewer local iniciado');
+        addLogEntry('👁️ Monitorando alterações em src/ e docs/');
     </script>
 </body>
 </html>
@@ -414,74 +424,61 @@ io.on('connection', (socket) => {
     });
 });
 
-// Monitorar mudanças na documentação
-if (fs.existsSync('./docs')) {
-    fs.watch('./docs', { recursive: true }, (eventType, filename) => {
-        if (filename && filename.endsWith('.md')) {
-            console.log(`📄 Documentação atualizada: ${filename}`);
-            
-            try {
-                const content = fs.readFileSync(`./docs/${filename}`, 'utf8');
-                serverStats.docsGenerated++;
-                
-                io.emit('docUpdate', {
-                    filename: filename,
-                    content: content,
-                    timestamp: new Date().toISOString()
-                });
-                
-                io.emit('statsUpdate', serverStats);
-            } catch (error) {
-                console.error('Erro ao ler arquivo:', error);
-            }
-        }
-    });
+// Leitura confinada: nome simples .md, arquivo comum (sem link) dentro de docs/.
+function readDoc(filename) {
+    if (!DOC_NAME.test(filename)) return null;
+    const fullPath = path.join(DOCS_DIR, filename);
+    try {
+        const stat = fs.lstatSync(fullPath);
+        if (!stat.isFile()) return null;
+        return { content: fs.readFileSync(fullPath, 'utf8'), mtime: stat.mtime };
+    } catch (error) {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+    }
 }
 
-// Monitorar mudanças no código fonte
-if (fs.existsSync('./src')) {
-    fs.watch('./src', { recursive: true }, (eventType, filename) => {
-        if (filename) {
-            console.log(`🔄 Arquivo fonte modificado: ${filename}`);
-            serverStats.filesMonitored++;
-            
-            io.emit('fileChange', {
-                filename: filename,
-                eventType: eventType,
-                timestamp: new Date().toISOString()
-            });
-            
-            io.emit('statsUpdate', serverStats);
-        }
-    });
-}
+const isHidden = (relative) => relative.split(path.sep).some(part => part.startsWith('.'));
 
-// Utility functions
+// Monitorar eventos em docs/ (contagem de eventos do sistema de arquivos, não de geração)
+fs.watch(DOCS_DIR, (eventType, filename) => {
+    if (!filename || !DOC_NAME.test(filename)) return;
+    console.log(`📄 Evento em docs/: ${filename}`);
+    serverStats.docsGenerated++;
+    io.emit('docUpdate', { filename: filename, timestamp: new Date().toISOString() });
+    io.emit('statsUpdate', serverStats);
+});
+
+// Monitorar eventos em src/
+fs.watch(SRC_DIR, { recursive: true }, (eventType, filename) => {
+    if (!filename || isHidden(filename) || !/^[\w./-]+$/.test(filename)) return;
+    console.log(`🔄 Evento em src/: ${filename}`);
+    serverStats.filesMonitored++;
+    io.emit('fileChange', { filename: filename, eventType: eventType, timestamp: new Date().toISOString() });
+    io.emit('statsUpdate', serverStats);
+});
+
+// Utility functions: ignora ocultos e links simbólicos; devolve caminhos relativos ao projeto.
 function getFilesRecursive(dir) {
     const files = [];
-    
-    if (!fs.existsSync(dir)) {
-        return files;
-    }
-    
-    const items = fs.readdirSync(dir);
-    
-    items.forEach(item => {
-        const fullPath = path.join(dir, item);
-        const stat = fs.statSync(fullPath);
-        
-        if (stat.isDirectory()) {
+
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        // só nomes simples: nada oculto nem com caracteres que o viewer interpretaria como HTML
+        if (!/^[\w-][\w.-]*$/.test(entry.name)) continue;
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
             files.push(...getFilesRecursive(fullPath));
-        } else {
+        } else if (entry.isFile()) {
+            const stat = fs.statSync(fullPath);
             files.push({
-                name: item,
-                path: fullPath,
+                name: entry.name,
+                path: path.relative(__dirname, fullPath).split(path.sep).join('/'),
                 size: stat.size,
                 modified: stat.mtime
             });
         }
-    });
-    
+    }
+
     return files;
 }
 
@@ -499,6 +496,12 @@ function formatUptime(seconds) {
     }
 }
 
+// Erros (ex.: URL malformada) sem pilha nem caminho interno.
+app.use((error, req, res, next) => {
+    const status = error.status === 400 ? 400 : 500;
+    res.status(status).json({ error: status === 400 ? 'Bad request' : 'Internal error' });
+});
+
 // Graceful shutdown
 process.on('SIGINT', () => {
     console.log('\n🛑 Parando servidor...');
@@ -509,17 +512,17 @@ process.on('SIGINT', () => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
     console.log('\n🌐 ═══════════════════════════════════════');
     console.log('🚀 AI Documentation Server iniciado!');
     console.log(`📍 URL: http://localhost:${PORT}`);
     console.log(`👁️ Viewer: http://localhost:${PORT}/viewer`);
-    console.log('🎤 Apresentação: http://localhost:${PORT}');
+    console.log(`🎤 Apresentação: http://localhost:${PORT}`);
     console.log('═══════════════════════════════════════\n');
     console.log('🔴 LIVE: Sistema pronto para demonstração!');
     console.log('📁 Monitorando: ./src (código fonte)');
-    console.log('📝 Documentos: ./docs (gerados automaticamente)');
-    console.log('\n💡 Dica: Modifique qualquer arquivo em ./src para ver a documentação sendo gerada em tempo real!\n');
+    console.log('📝 Documentos: ./docs');
+    console.log('\n💡 Só acessível neste computador. O servidor observa alterações em ./src e ./docs; não gera documentação.\n');
 });
 
 module.exports = { app, server, io };

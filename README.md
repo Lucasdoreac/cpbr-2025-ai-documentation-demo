@@ -42,6 +42,13 @@ Uma **apresentação completamente automatizada** que demonstra como a IA revolu
 
 No site publicado a demonstração é **simulada, com dados fictícios**. O modo real só existe no servidor local: `npm ci && npm start`, depois `http://localhost:3000`.
 
+### 🔒 Servidor local: o que ele faz e os limites
+
+- O modo real é **monitoramento de alterações de arquivos**: conta eventos do sistema de arquivos em `src/` e `docs/` (uma gravação pode gerar mais de um). Ele **não gera documentação**, não chama IA e não mede tempo economizado.
+- Escuta só em `127.0.0.1`; `PORT` muda a porta. Recusa `Host` que não seja `localhost`/`127.0.0.1` nessa porta e `Origin` de outro site, também no Socket.IO.
+- Serve apenas `/`, `/didactic`, `/viewer`, `/api/stats`, `/api/files`, `/api/docs/<nome>.md` e o cliente Socket.IO. Nenhuma pasta é publicada como arquivo estático.
+- Sem autenticação: qualquer programa ou usuário deste computador pode consultá-lo. Não o exponha por proxy, túnel ou redirecionamento de porta, e não coloque dados sensíveis em `src/` ou `docs/`.
+
 | Versão | URL | Para quem? |
 |--------|-----|------------|
 | 🎓 **Didática** | `/didactic` | Leigos e iniciantes |
@@ -127,7 +134,7 @@ graph LR
 ### **Método 1: Execução Completa**
 ```bash
 # Clone o repositório
-git clone https://github.com/lucascardoso/cpbr-2025-ai-documentation-demo.git
+git clone https://github.com/Lucasdoreac/cpbr-2025-ai-documentation-demo.git
 cd cpbr-2025-ai-documentation-demo
 
 # Setup automático
@@ -174,7 +181,7 @@ docker run -p 3000:3000 lucascardoso/cpbr-ai-docs:latest
 
 1. **Clone o repositório**
    ```bash
-   git clone https://github.com/lucascardoso/cpbr-2025-ai-documentation-demo.git
+   git clone https://github.com/Lucasdoreac/cpbr-2025-ai-documentation-demo.git
    cd cpbr-2025-ai-documentation-demo
    ```
 
