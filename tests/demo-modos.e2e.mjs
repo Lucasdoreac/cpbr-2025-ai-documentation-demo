@@ -3,6 +3,7 @@
 // 2. localhost sem servidor Socket.IO: continua simulado;
 // 3. server.js real: só vira "real" com evento do servidor; fixture em docs/; volta a simulado ao cair.
 // 4. servidor confinado: só loopback, mesma origem e rotas necessárias (lista todas as falhas de uma vez).
+// 5. telas 390 e 1280: título, selo, rótulos sem sobreposição, texto legível no slide estreito, sem 4xx.
 // Uso: node tests/demo-modos.e2e.mjs   (SO_ESTATICO=1 pula o passo 3; RAIZ troca a pasta servida)
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -133,10 +134,11 @@ try {
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
 
-  async function abrir(url) {
+  async function abrir(url, tela) {
     const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
     await cdp('Network.enable', {}, sessionId);
+    if (tela) await cdp('Emulation.setDeviceMetricsOverride', { ...tela, deviceScaleFactor: 1, mobile: tela.width < 600 }, sessionId);
     await cdp('Page.navigate', { url }, sessionId);
     const ler = async (expr) => (await cdp('Runtime.evaluate', { expression: expr, returnByValue: true }, sessionId)).result.value;
     const estado = () => ler(`({ modo: document.body?.dataset.modo, aviso: document.getElementById('modo-demo')?.innerText,
@@ -153,7 +155,86 @@ try {
     };
     const da = (metodo) => eventos.filter((m) => m.sessionId === sessionId && m.method === metodo);
     const texto = (seletor) => ler(`document.querySelector(${JSON.stringify(seletor)})?.textContent`);
-    return { ate, estado, texto, da, fechar: () => cdp('Target.closeTarget', { targetId }) };
+    const clicar = async (x, y) => {
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }, sessionId);
+      }
+    };
+    return { ate, estado, texto, da, ler, clicar, fechar: () => cdp('Target.closeTarget', { targetId }) };
+  }
+
+  // Layout em 390 e 1280: título honesto, rótulos sem cobrir conteúdo, texto legível, sem 4xx.
+  async function telas() {
+    const falhas = [];
+    const ruins = (p) => p.da('Network.responseReceived').map((m) => m.params.response)
+      .filter((r) => r.status >= 400).map((r) => `${r.status} ${r.url}`);
+    const pronto = async (p, expr) => {
+      for (let i = 0; i < 75; i += 1) {
+        if (await p.ler(expr)) return;
+        await espera(200);
+      }
+      assert.fail(`página não ficou pronta: ${expr}`);
+    };
+    const RETANGULOS = `(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
+      return { slides: r('.reveal'), selo: r('#modo-demo'), aviso: r('.aviso-historico'), setas: r('.reveal .controls'),
+        direita: r('.reveal .navigate-right'), largura: Reveal.getConfig().width }; })()`;
+    const cruza = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const SLIDE = `(() => { const s = Reveal.getCurrentSlide(); const escala = s.getBoundingClientRect().width / s.offsetWidth;
+      const nos = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); const miudos = [];
+      for (let n = nos.nextNode(); n; n = nos.nextNode()) {
+        const px = parseFloat(getComputedStyle(n.parentElement).fontSize) * escala;
+        if (n.textContent.trim() && px < 11) miudos.push(n.textContent.trim().slice(0, 30) + ' ' + px.toFixed(1));
+      }
+      const sobra = s.scrollHeight - s.clientHeight; s.scrollTop = sobra; const alcanca = s.scrollTop >= sobra - 2; s.scrollTop = 0;
+      return { escala, miudos: miudos.slice(0, 5), largo: s.scrollWidth - s.clientWidth,
+        preso: sobra > 1 && !(alcanca && getComputedStyle(s).overflowY === 'auto' && s.hasAttribute('data-prevent-swipe')) }; })()`;
+
+    for (const tela of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+      const w = tela.width;
+      const p = await abrir(`http://demo.test:${porta}/`, tela);
+      await pronto(p, 'window.Reveal?.isReady()');
+      await espera(1000);
+      const capa = await p.texto('.title-slide');
+      if (!/SIMULADA/.test(capa) || /AO VIVO|tempo real/i.test(capa)) falhas.push(`${w}: capa promete ao vivo`);
+      const r = await p.ler(RETANGULOS);
+      if (!/simulado/.test((await p.estado()).aviso)) falhas.push(`${w}: selo sumiu`);
+      if (w < 600) {
+        for (const [nome, a, b] of [['selo x slides', r.selo, r.slides], ['rótulo x slides', r.aviso, r.slides], ['rótulo x setas', r.aviso, r.setas]]) {
+          if (cruza(a, b)) falhas.push(`${w}: sobreposição ${nome} ${JSON.stringify([a, b])}`);
+        }
+        const total = await p.ler('Reveal.getTotalSlides()');
+        for (let i = 0; i < total; i += 1) {
+          await p.ler(`Reveal.slide(${i})`);
+          await espera(1000);
+          const s = await p.ler(SLIDE);
+          if (s.miudos.length || s.largo > 1 || s.preso) falhas.push(`${w}: slide ${i + 1} ${JSON.stringify(s)}`);
+        }
+        await p.ler('Reveal.slide(0)');
+        await espera(1000);
+      } else if (r.largura !== 1280 || r.slides.width !== 1280 || r.slides.height !== 800) {
+        falhas.push(`${w}: desktop mudou ${JSON.stringify([r.largura, r.slides])}`);
+      }
+      await p.clicar(r.direita.x + r.direita.width / 2, r.direita.y + r.direita.height / 2);
+      await espera(1000);
+      if (await p.ler('Reveal.getIndices().h') !== 1) falhas.push(`${w}: seta não avançou`);
+      falhas.push(...ruins(p));
+      await p.fechar();
+
+      const d = await abrir(`http://demo.test:${porta}/didactic-viewer.html`, tela);
+      await pronto(d, "document.readyState === 'complete'");
+      const m = await d.ler(`(() => { const a = document.querySelector('.aviso-historico');
+        return { posicao: getComputedStyle(a).position, fim: a.getBoundingClientRect().bottom,
+          titulo: document.querySelector('.header').getBoundingClientRect().top,
+          largo: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          texto: document.body.innerText }; })()`);
+      if (m.posicao !== 'static' || m.fim > m.titulo + 0.5) falhas.push(`${w}: rótulo didático cobre conteúdo (${m.posicao})`);
+      if (m.largo > 0) falhas.push(`${w}: didática rola na horizontal (${m.largo}px)`);
+      if (!/DEMONSTRAÇÃO SIMULADA/.test(m.texto) || /AO VIVO\n/.test(m.texto)) falhas.push(`${w}: didática promete ao vivo`);
+      falhas.push(...ruins(d));
+      await d.fechar();
+    }
+    assert.deepEqual(falhas, []);
+    console.log('ok telas 390 e 1280: título e selo honestos, sem sobreposição nem 4xx');
   }
 
   const pub = await abrir(`http://demo.test:${porta}/`);
@@ -176,6 +257,8 @@ try {
   assert.equal((await sem.estado()).modo, 'simulado');
   console.log('ok localhost sem Socket.IO: continua simulado');
   await sem.fechar();
+
+  await telas();
 
   if (!process.env.SO_ESTATICO) {
     const livre = await new Promise((ok) => {
