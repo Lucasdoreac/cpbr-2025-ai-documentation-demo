@@ -38,7 +38,9 @@ Uma **apresentação completamente automatizada** que demonstra como a IA revolu
 
 ## 🚀 Demo ao Vivo
 
-### 🌐 **Acesse agora:** [cpbr-ai-docs.github.io](https://cpbr-ai-docs.github.io)
+### 🌐 **Acesse agora:** [lucasdoreac.github.io/cpbr-2025-ai-documentation-demo](https://lucasdoreac.github.io/cpbr-2025-ai-documentation-demo/)
+
+No site publicado a demonstração é **simulada, com dados fictícios**. O modo real só existe no servidor local: `npm ci && npm start`, depois `http://localhost:3000`.
 
 | Versão | URL | Para quem? |
 |--------|-----|------------|
