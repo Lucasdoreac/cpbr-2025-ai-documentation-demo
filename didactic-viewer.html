@@ -216,6 +216,11 @@
             border-left: 4px solid #8338ec;
         }
         
+        .aviso-historico {
+            position: fixed; bottom: 8px; left: 8px; z-index: 100; margin: 0; max-width: calc(100vw - 130px);
+            padding: 3px 8px; border-radius: 4px; background: #000; color: #ccc; font: 12px/1.4 sans-serif;
+        }
+        
         .magic-indicator {
             position: fixed;
             top: 50%;
@@ -282,6 +287,7 @@
     </style>
 </head>
 <body>
+    <p class="aviso-historico" role="note">Simulação e material histórico: tempos, economia e ROI são ilustrativos, sem medição.</p>
     <div class="header">
         <h1>🤖 A Revolução da Documentação com IA</h1>
         <p><span class="live-indicator"></span>Demonstração Didática - Campus Party Brasil 2025</p>
@@ -333,7 +339,7 @@
 
     <div class="live-demo">
         <h2 style="text-align: center; margin-bottom: 30px;">
-            🔴 DEMONSTRAÇÃO AO VIVO
+            🔴 DEMONSTRAÇÃO SIMULADA
         </h2>
         
         <div class="explanation-text">
@@ -361,7 +367,7 @@
         </div>
 
         <div class="timer-display">
-            <div>⏱️ Tempo de Processamento da IA:</div>
+            <div>⏱️ Tempo de Processamento da IA (ilustrativo):</div>
             <div class="timer-number" id="ai-timer">0.000</div>
             <div>segundos</div>
         </div>
@@ -514,7 +520,7 @@
                         <p><strong>Complexidade:</strong> Simples ✅</p>
                         <p><strong>Documentado:</strong> Sim ✅</p>
                         <p style="color: #888; font-size: 0.9em;">
-                            ⚡ Gerado em 0.001 segundos
+                            ⚡ Gerado em 0.001 segundos (ilustrativo)
                         </p>
                     </div>
                 \`;
@@ -571,7 +577,7 @@
                         <p><strong>Complexidade:</strong> Simples ✅</p>
                         <p><strong>Documentado:</strong> Sim ✅</p>
                         <p style="color: #888; font-size: 0.9em;">
-                            ⚡ Atualizado em 0.001 segundos
+                            ⚡ Atualizado em 0.001 segundos (ilustrativo)
                         </p>
                     </div>
                 \`;
@@ -585,7 +591,7 @@
         function showComparison() {
             updateNarration();
             alert(\`
-⏰ COMPARAÇÃO DE TEMPO:
+⏰ COMPARAÇÃO DE TEMPO (valores ilustrativos, não medidos):
 
 ❌ MÉTODO MANUAL:
 • Escrever código: 5 minutos
@@ -619,18 +625,18 @@ Para uma empresa com 10 programadores:
                 const moneySavings = annualSavings * costPerHour;
                 
                 alert(\`
-💼 CÁLCULO PARA SUA EMPRESA:
+💼 CÁLCULO HIPOTÉTICO:
 
 👥 Programadores: \${num}
 ⏰ Economia por dia: \${hourlySavings.toFixed(1)} horas
 📅 Economia por mês: \${monthlySavings.toFixed(0)} horas
 📆 Economia por ano: \${annualSavings.toFixed(0)} horas
 
-💰 VALOR ECONOMIZADO:
+💰 VALOR HIPOTÉTICO:
 • Por mês: R$ \${(monthlySavings * costPerHour).toLocaleString()}
 • Por ano: R$ \${moneySavings.toLocaleString()}
 
-🚀 ROI: O investimento em IA se paga em menos de 1 mês!
+Premissas fixas (40 min por dia por pessoa, R$ 80/h); não é ROI medido.
                 \`);
             }
         }

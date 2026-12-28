@@ -23,6 +23,7 @@ jobs:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
       - run: node tests/demo-modos.e2e.mjs
+      - run: node --test --test-concurrency=1 tests/start-demo.test.mjs
       - name: npm start responde no loopback (comando do README)
         run: |
           PORT=3999 npm start >/tmp/start.log 2>&1 &

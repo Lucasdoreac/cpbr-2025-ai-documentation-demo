@@ -9,7 +9,8 @@ Material de apresentação sobre documentação de software com apoio de IA: sli
 - O site publicado é estático: slides e uma simulação rotulada.
 - O servidor local (`server.js`) faz **monitoramento de alterações de arquivos** em `src/` e `docs/`. Ele **não gera documentação**, não chama nenhum modelo de IA e não mede tempo ou economia.
 - Os números e afirmações de desempenho nos slides e na versão didática são material de apresentação, **sem medição neste repositório**.
-- Os roteiros de apresentação automatizada (`*.sh`, `presentation-maestro.js`, `*-presentation*.js`) são históricos, dependem da máquina e das ferramentas de quem apresentou e não são testados pelo CI. Leia-os antes de executar.
+- `./start-demo.sh` (depois de `npm ci`) sobe o mesmo servidor. Se a porta estiver em uso, ele falha sem encerrar nada; ao sair, para só o servidor que criou.
+- Os outros roteiros de apresentação automatizada (`*.sh`, `presentation-maestro.js`, `*-presentation*.js`) são históricos, dependem da máquina e das ferramentas de quem apresentou e não são testados pelo CI. Leia-os antes de executar.
 
 ## Rodar localmente
 

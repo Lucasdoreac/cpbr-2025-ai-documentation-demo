@@ -244,6 +244,10 @@
             background: #000; color: #ffff00; font: 600 14px/1.4 sans-serif;
         }
         body[data-modo="real"] #modo-demo { color: #00ff88; }
+        .aviso-historico {
+            position: fixed; bottom: 8px; left: 8px; z-index: 100; margin: 0; max-width: calc(100vw - 130px);
+            padding: 3px 8px; border-radius: 4px; background: #000; color: #ccc; font: 12px/1.4 sans-serif;
+        }
     </style>
   <meta name="description" content="Demonstração da Campus Party Brasil 2025 sobre o uso de IA para atualizar a documentação quando o código muda.">
   <meta property="og:title" content="Documentação em tempo real na era da IA">
@@ -254,6 +258,7 @@
 </head>
 <body data-modo="simulado">
     <p id="modo-demo" role="status">Modo simulado: dados fictícios</p>
+    <p class="aviso-historico" role="note">Números dos slides: material de apresentação de 2025, sem medição nem verificação neste repositório.</p>
     <div class="reveal">
         <div class="slides">
             <!-- Slide 1: Título -->
@@ -317,7 +322,7 @@
                     </div>
                 </div>
                 <div class="demo-box">
-                    <h3><span class="highlight">ROI Comprovado:</span></h3>
+                    <h3><span class="highlight">ROI citado na apresentação:</span></h3>
                     <p><strong>$3.7</strong> de retorno para cada <strong>$1</strong> investido em IA</p>
                     <p><i class="fas fa-arrow-up"></i> <strong>72%</strong> das empresas viram aumento de produtividade</p>
                 </div>
