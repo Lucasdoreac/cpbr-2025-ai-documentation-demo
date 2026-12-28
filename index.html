@@ -244,6 +244,25 @@
             background: #000; color: #ffff00; font: 600 14px/1.4 sans-serif;
         }
         body[data-modo="real"] #modo-demo { color: #00ff88; }
+        .aviso-historico {
+            position: fixed; bottom: 8px; left: 8px; z-index: 100; margin: 0; max-width: calc(100vw - 130px);
+            padding: 3px 8px; border-radius: 4px; background: #000; color: #ccc; font: 12px/1.4 sans-serif;
+        }
+        /* Tela estreita: slides sem redução de escala, entre o selo (topo) e o rótulo/navegação (base). */
+        @media (max-width: 600px) {
+            .reveal { position: fixed !important; top: 44px; right: 0; bottom: 76px; left: 0; height: auto !important; font-size: 16px !important; }
+            .reveal .slides section { width: 100% !important; height: 100% !important; padding: 16px !important;
+                justify-content: safe center !important; overflow-x: hidden !important; overflow-y: auto !important; }
+            .reveal .slides section > * { max-width: 100%; min-width: 0; flex-shrink: 0; }
+            .reveal .stats { flex-wrap: wrap; }
+            .reveal .architecture-diagram { flex-direction: column; margin: 12px 0; }
+            .reveal .architecture-diagram .arrow { transform: rotate(90deg); }
+            .reveal [style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+            .reveal pre { width: 100%; font-size: 12px !important; }
+            .reveal pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+            .reveal code { overflow-wrap: anywhere; }
+            .reveal .controls { position: fixed !important; right: 8px !important; bottom: 8px !important; }
+        }
     </style>
   <meta name="description" content="Demonstração da Campus Party Brasil 2025 sobre o uso de IA para atualizar a documentação quando o código muda.">
   <meta property="og:title" content="Documentação em tempo real na era da IA">
@@ -254,18 +273,19 @@
 </head>
 <body data-modo="simulado">
     <p id="modo-demo" role="status">Modo simulado: dados fictícios</p>
+    <p class="aviso-historico" role="note">Números dos slides: material de apresentação de 2025, sem medição nem verificação neste repositório.</p>
     <div class="reveal">
         <div class="slides">
             <!-- Slide 1: Título -->
             <section class="center title-slide">
                 <h1><i class="fas fa-robot"></i> Documentação 4.0</h1>
                 <h2>Na Era da Inteligência Artificial</h2>
-                <p><span class="live-indicator"></span> <strong>DEMONSTRAÇÃO AO VIVO</strong></p>
+                <p><span class="live-indicator"></span> <strong>DEMONSTRAÇÃO SIMULADA · monitoramento real só no servidor local</strong></p>
                 <p>Campus Party Brasil 2025</p>
                 <div class="qr-code">
                     <i class="fas fa-qrcode" style="font-size: 3em; color: #00ff88;"></i>
                     <span style="margin-left: 20px;">
-                        <strong>Acesse em tempo real:</strong><br>
+                        <strong>Servidor local (após npm start):</strong><br>
                         <code style="color: #ffff00;">http://localhost:3000</code>
                     </span>
                 </div>
@@ -317,7 +337,7 @@
                     </div>
                 </div>
                 <div class="demo-box">
-                    <h3><span class="highlight">ROI Comprovado:</span></h3>
+                    <h3><span class="highlight">ROI citado na apresentação:</span></h3>
                     <p><strong>$3.7</strong> de retorno para cada <strong>$1</strong> investido em IA</p>
                     <p><i class="fas fa-arrow-up"></i> <strong>72%</strong> das empresas viram aumento de produtividade</p>
                 </div>
@@ -712,11 +732,14 @@ ${rawOutput}
     <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.3.1/plugin/notes/notes.js"></script>
     <script>
         // Inicializar Reveal.js para tela cheia
+        // Em tela estreita o slide usa o tamanho real da área (escala 1); no desktop, 1280x720 como antes.
+        const layout = () => matchMedia('(max-width: 600px)').matches
+            ? { width: innerWidth, height: Math.max(innerHeight - 120, 200), margin: 0 }
+            : { width: 1280, height: 720, margin: 0.02 };
+
         Reveal.initialize({
             // Configurações de layout para tela cheia - ajustado para laptop 13"
-            width: 1280,
-            height: 720,
-            margin: 0.02,
+            ...layout(),
             minScale: 0.2,
             maxScale: 2.0,
             
@@ -758,6 +781,14 @@ ${rawOutput}
                 40: 'next'  // Down
             }
         });
+
+        // Slide que precisa rolar: o gesto rola o conteúdo (as setas continuam navegando).
+        const ajustarRolagem = () => {
+            const slide = Reveal.getCurrentSlide();
+            if (slide) slide.toggleAttribute('data-prevent-swipe', slide.scrollHeight > slide.clientHeight + 1);
+        };
+        ['ready', 'slidechanged'].forEach((evento) => Reveal.on(evento, ajustarRolagem));
+        addEventListener('resize', () => { Reveal.configure(layout()); ajustarRolagem(); });
 
         // Dois modos: simulado (padrão, dados fictícios) e real, só no servidor local e após um evento dele.
         let filesMonitored = 0;
