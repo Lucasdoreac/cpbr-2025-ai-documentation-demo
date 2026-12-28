@@ -85,3 +85,5 @@ temp/
 # MCP specific
 .mcp-cache/
 mcp-logs/
+# Configuração local de ferramentas
+.claude/settings.local.json
